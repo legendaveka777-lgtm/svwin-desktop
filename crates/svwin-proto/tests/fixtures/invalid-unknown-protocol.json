@@ -1,0 +1,6 @@
+{
+  "api_version": 1,
+  "outbounds": [
+    { "tag": "mystery", "protocol": "hysteria3", "settings": {} }
+  ]
+}

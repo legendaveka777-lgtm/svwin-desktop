@@ -1,0 +1,38 @@
+[target.x86_64-unknown-linux-gnu]
+# Portable desktop baseline: x86-64-v2 (SSE4.2/POPCNT, every CPU since ~2009)
+# keeps the release binary runnable on other machines, unlike `native`, which
+# is only correct for the build host. Builds solely for this machine can opt
+# in with CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS="-C target-cpu=native".
+# The hot crypto paths use runtime dispatch (aws-lc HWCAP, RustCrypto aes/sha2)
+# on top of this baseline.
+rustflags = ["-C", "target-cpu=x86-64-v2"]
+
+[target.aarch64-linux-android]
+# NDK r29 clang for minSdk 24 (Android 7.0).
+# linker: set by scripts/release-apk.sh (CARGO_TARGET_…_LINKER); no absolute
+# host path is committed, so the tree builds on any machine with the NDK.
+# Android arm64 profile (T233, docs/bench/android-profile.md): pin +neon only.
+# Advanced SIMD is part of the mandatory ARMv8-A baseline (rustc already
+# defaults aarch64 to target_feature="neon"; the flag is byte-identical),
+# so this is safe on every minSdk-24 device. Deliberately NOT +aes/+sha2:
+# the ARMv8 Crypto Extensions are optional in ARMv8.0, unconditional AES/SHA
+# instructions would SIGILL on devices without them, and aws-lc/RustCrypto
+# already dispatch to hardware implementations at runtime (HWCAP).
+# NOTE: a RUSTFLAGS env var overrides these config rustflags entirely, so
+# scripts/release-apk.sh restates +neon in its own RUSTFLAGS construction.
+rustflags = ["-C", "target-feature=+neon"]
+
+[target.x86_64-linux-android]
+# Same NDK r29 clang, x86_64 triple (emulator-only debug ABI).
+# linker: provided by the build environment (see scripts/release-apk.sh).
+
+[env]
+# CC/AR for the Android targets are NOT committed here: an absolute NDK path
+# is specific to one build host. scripts/release-apk.sh exports them for the
+# release build; for a manual cross-build export the wrappers of your NDK:
+#   NDK=$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin
+#   export CC_aarch64_linux_android=$NDK/aarch64-linux-android24-clang
+#   export AR_aarch64_linux_android=$NDK/llvm-ar
+# (and the x86_64-linux-android equivalents for the emulator ABI). cc-rs
+# honours these variables, and Cargo's [env] never overrode a variable that
+# was already set, so nothing changes for builds that export them.

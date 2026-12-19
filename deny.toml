@@ -1,0 +1,76 @@
+# Supply-chain policy for SvWin (cargo-deny). Enforced in CI.
+
+[graph]
+# Check the full workspace for all targets; the Android JNI crate is built
+# separately, so no target pruning here.
+
+[advisories]
+# Ignore only advisories that are provably unreachable for SvWin targets; each
+# entry states why and is removed once the dependency chain allows an update.
+ignore = [
+    # AVX-512 backend of curve25519-dalek. SvWin uses it only through
+    # x25519-dalek (X25519, which the advisory marks unaffected) and builds on
+    # stable Rust for Android/Linux, so the AVX-512 backend is never enabled.
+    # Fixed in curve25519-dalek >= 5.1.0. svwin-transport/svwin-bench are on
+    # x25519-dalek 3 / curve25519-dalek 5.1; gotatun 0.7.1 still pins
+    # x25519-dalek ^2, so curve25519-dalek 4.1.3 stays in the graph until
+    # gotatun is upgraded.
+    { id = "RUSTSEC-2026-0620", reason = "AVX-512 backend not used; X25519 is unaffected; stable toolchain" },
+    # gotatun Windows receive path (oversized UDP datagram). SvWin targets
+    # Android and Linux only. Fixed in gotatun >= 0.10.0; svwin-transport
+    # currently requires ^0.7.
+    { id = "RUSTSEC-2026-0663", reason = "Windows-only receive path; Android/Linux targets" },
+]
+# Yanked crates are suspicious but not automatically exploitable: warn, and
+# resolve before a release.
+yanked = "warn"
+
+[licenses]
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "MPL-2.0",
+    "CDLA-Permissive-2.0",
+    "Unicode-3.0",
+    "Zlib",
+    "OpenSSL",
+]
+confidence-threshold = 0.8
+exceptions = [
+    # 0BSD is a public-domain-equivalent permissive license. These crates
+    # (smoltcp is a network stack dependency, mock_instant and managed come
+    # in through it) are MIT-compatible; the exact license is recorded here
+    # instead of widening the global allowlist.
+    { allow = ["0BSD"], crate = "managed" },
+    { allow = ["0BSD"], crate = "mock_instant" },
+    { allow = ["0BSD"], crate = "smoltcp" },
+    # WTFPL is a public-domain-equivalent permissive license; the TUN device
+    # crate is the only dependency under it.
+    { allow = ["WTFPL"], crate = "tun" },
+]
+
+[licenses.private]
+# Workspace crates are unpublished and have no license field yet (the project
+# license is not fixed, see docs/process.md).
+ignore = true
+
+[bans]
+# A `*` version requirement can silently pull arbitrary new code.
+wildcards = "deny"
+# Duplicate versions are usually fixable; warn now, review in dependency PRs.
+multiple-versions = "warn"
+highlight = "all"
+workspace-default-features = "allow"
+external-default-features = "allow"
+
+[sources]
+# Only crates.io is trusted: no git dependencies, no external registries.
+# Internal path dependencies stay inside the workspace.
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

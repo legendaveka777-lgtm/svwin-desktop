@@ -1,0 +1,93 @@
+[package]
+name = "svwin-desktop"
+description = "SvWin desktop client: SOCKS5 and TUN daemon for Linux."
+publish = false
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[features]
+# jemalloc is the release default (T185, docs/bench/allocator.md): the
+# binaries apply it only under `cfg(not(debug_assertions))`, so debug
+# builds and tests still run on the system allocator. `--no-default-features`
+# opts out; the other allocators stay available for tournaments.
+default = ["allocator-jemalloc"]
+# Desktop GUI (egui/eframe). Off by default: the CLI stays dependency-free.
+gui = ["dep:eframe", "dep:egui", "dep:ksni", "dep:png"]
+# Alternative global allocators (T185). At most one may be enabled.
+allocator-mimalloc = ["dep:mimalloc"]
+allocator-jemalloc = ["dep:tikv-jemallocator", "dep:tikv-jemalloc-sys"]
+allocator-snmalloc = ["dep:snmalloc-rs"]
+
+[lib]
+name = "svwin_desktop"
+path = "src/lib.rs"
+
+[[bin]]
+name = "svwin-desktop"
+path = "src/main.rs"
+
+[[bin]]
+name = "svwin-desktop-gui"
+path = "src/gui_main.rs"
+required-features = ["gui"]
+
+[dependencies]
+mimalloc = { version = "0.1", optional = true }
+tikv-jemallocator = { version = "0.8", optional = true, features = ["background_threads"] }
+tikv-jemalloc-sys = { version = "0.8", optional = true }
+snmalloc-rs = { version = "0.7", optional = true }
+eframe = { version = "0.38", optional = true, default-features = false, features = [
+    "clipboard",
+    "default_fonts",
+    "glow",
+    "wayland",
+    "x11",
+] }
+egui = { version = "0.38", optional = true }
+png = { version = "0.18", optional = true }
+bytes = "1.12.2"
+clap = { version = "4.6.10", features = ["derive"] }
+env_logger = "0.11.11"
+log = "0.4"
+serde_json = "1.0.157"
+sha2 = "0.11.3"
+svwin-core = { path = "../svwin-core", version = "1.5.3", features = ["io-uring"] }
+svwin-identity = { path = "../svwin-identity", version = "1.5.3" }
+svwin-proto = { path = "../svwin-proto", version = "1.5.3" }
+svwin-subscription = { path = "../svwin-subscription", version = "1.5.3" }
+svwin-transport = { path = "../svwin-transport", version = "1.5.3", features = [
+    "io-uring",
+] }
+thiserror = "2.0.21"
+tokio = { version = "1.54.1", features = [
+    "io-util",
+    "macros",
+    "net",
+    "process",
+    "rt-multi-thread",
+    "signal",
+    "sync",
+    "time",
+] }
+url = "2"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+ksni = { version = "0.3", optional = true, features = ["tokio"] }
+libc = "0.2"
+# Pre-bind socket options (SO_REUSEADDR/SO_REUSEPORT) for the sharded SOCKS5
+# listener set (T340); already in the dependency graph through tokio.
+socket2 = { version = "0.6.5", features = ["all"] }
+tun = { version = "0.7", default-features = false, features = ["async"] }
+
+[dev-dependencies]
+base64 = "0.23.1"
+tokio = { version = "1.54.1", features = [
+    "io-util",
+    "macros",
+    "net",
+    "rt-multi-thread",
+    "sync",
+    "time",
+] }
+uuid = "1.26.1"

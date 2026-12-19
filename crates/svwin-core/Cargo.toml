@@ -1,0 +1,109 @@
+[package]
+name = "svwin-core"
+description = "Ядро SvWin: конфигурация, состояние, оркестрация туннеля."
+publish = false
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[features]
+# Interleaving model tests (`loom_tests`); test-only, off by default.
+loom = []
+# Exposes the loopback reference server of `vless::encryption` outside the
+# crate so `svwin-bench` measures the real client handshake and record layer
+# instead of a cost model. Off by default; shipped builds use `test` only.
+bench-server = []
+# io_uring receive fast path for relay sockets (Linux only, runtime-gated by
+# SVWIN_IO_URING); forwards to svwin-transport.
+io-uring = ["svwin-transport/io-uring"]
+# Stress stand (`examples/stress_10k.rs`) under the production release
+# allocator (T185). Off by default: plain builds and tests keep the system
+# allocator. `cargo run --release --example stress_10k --features stress-jemalloc`.
+stress-jemalloc = ["dep:tikv-jemallocator"]
+
+[dependencies]
+aes = "0.9"
+aes-gcm = { version = "0.11", features = ["bytes"] }
+# Record-layer AEAD. Already in the tree through rustls; the same feature set
+# is requested here so only one aws-lc-sys build is configured.
+aws-lc-rs = { version = "1.19", default-features = false, features = ["aws-lc-sys"] }
+base64 = "0.23.1"
+blake2 = "0.11.0"
+blake3 = "1.8"
+bytes = "1.12.2"
+chacha20poly1305 = "0.11"
+crc32fast = "1"
+ctr = "0.10"
+getrandom = "0.4.4"
+h2 = "0.4"
+hmac = "0.13.0"
+http = "1"
+httlib-huffman = "0.3.4"
+ipnet = "2.12.3"
+log = "0.4"
+md-5 = "0.11"
+memchr = "2"
+memmap2 = "0.9"
+ml-kem = { version = "0.3", features = ["getrandom"] }
+quinn = { version = "0.11.12", default-features = false, features = ["runtime-tokio", "rustls-aws-lc-rs"] }
+# Same quinn-proto as quinn pulls in; the Brutal controller needs the
+# `Controller`/`RttEstimator` types that quinn does not re-export.
+quinn-proto = { version = "0.11.19", default-features = false }
+rapidhash = "4.5"
+regex = "1"
+rustls = { version = "0.23.48", default-features = false, features = ["aws_lc_rs", "std"] }
+rustls-platform-verifier = "0.7.1"
+serde_json = "1.0.157"
+# ShadowTLS needs to sign the ClientHello before rustls hashes it into the
+# transcript; stock rustls does not expose that hook. Same pinned fork as
+# REALITY (see svwin-transport/Cargo.toml).
+shaped-rustls = { package = "shaped-rustls", version = "=0.23.4600", default-features = false, features = ["aws_lc_rs", "std"] }
+sha1 = "0.11"
+sha2 = "0.11.3"
+sha3 = "0.11"
+shadowsocks-crypto = { version = "0.8.0", default-features = false, features = [
+    "v1-aead",
+    "v1-aead-extra",
+    "v2",
+] }
+svwin-identity = { path = "../svwin-identity", version = "1.5.3" }
+svwin-proto = { path = "../svwin-proto", version = "1.5.3" }
+svwin-subscription = { path = "../svwin-subscription", version = "1.5.3" }
+svwin-transport = { path = "../svwin-transport", version = "1.5.3" }
+thiserror = "2.0.21"
+tokio = { version = "1.54.1", features = ["io-util", "net", "rt", "rt-multi-thread", "sync", "time"] }
+uuid = "1.26.1"
+webpki-roots = "1.0.12"
+zeroize = "1.9"
+# Only with the `stress-jemalloc` feature.
+tikv-jemallocator = { version = "0.8", optional = true }
+
+# `sendmmsg`/`recvmmsg` batching in the Salamander socket (`outbound/hysteria2/obfs.rs`).
+# Android is `target_os = "android"`, not `linux`, and has both syscalls.
+[target.'cfg(any(target_os = "linux", target_os = "android"))'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+# Interleaving explorer for the `loom` feature only; never linked into a
+# normal build or into `cargo test` without `--features loom`.
+loom = "0.7"
+rcgen = { version = "0.14.7", default-features = false, features = ["aws_lc_rs", "pem"] }
+tokio = { version = "1.54.1", features = [
+    "io-util",
+    "macros",
+    "net",
+    "rt-multi-thread",
+    "sync",
+    "time",
+    "test-util",
+] }
+tokio-rustls = { version = "0.26.6", default-features = false, features = ["aws_lc_rs", "tls12"] }
+
+[[example]]
+name = "relay_uring_bench"
+required-features = ["io-uring"]
+
+[lints.rust]
+# Kani sets `cfg(kani)` for its harnesses (see `src/sniff.rs`); declare the
+# custom cfg so `-D warnings` does not flag it in ordinary builds.
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }

@@ -1,0 +1,34 @@
+{
+  "api_version": 1,
+  "outbounds": [
+    {
+      "tag": "proxy",
+      "protocol": "vless",
+      "settings": {
+        "vnext": [
+          {
+            "address": "proxy.example.com",
+            "port": 443,
+            "users": [
+              {
+                "id": "b831381d-6324-4d53-ad4f-8cda48b30811",
+                "encryption": "none"
+              }
+            ]
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "tcp",
+        "security": "tls",
+        "tlsSettings": {
+          "serverName": "proxy.example.com",
+          "alpn": ["h2"]
+        }
+      }
+    }
+  ],
+  "dns": { "servers": ["1.1.1.1"] },
+  "routing": { "rules": [] },
+  "identity": { "hwid": "1", "mode": "preset" }
+}

@@ -1,0 +1,30 @@
+[package]
+name = "svwin-reality-poc"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.91"
+publish = false
+description = "Spike: a REALITY (VLESS+TCP+REALITY+Vision transport) client PoC on shaped-rustls"
+
+# Kept out of the main workspace on purpose: this is a spike crate with its own
+# dependency set (shaped-rustls fork). Build it from this directory.
+[workspace]
+
+[dependencies]
+rustls = { package = "shaped-rustls", version = "=0.23.4600", default-features = false, features = ["aws_lc_rs", "logging", "std"] }
+tokio = { version = "1", features = ["io-util", "macros", "net", "rt-multi-thread", "time"] }
+x25519-dalek = { version = "3", features = ["static_secrets", "zeroize"] }
+hkdf = "0.13"
+sha2 = "0.11"
+hmac = "0.13"
+aes-gcm = "0.11"
+x509-parser = "0.18"
+thiserror = "2"
+zeroize = "1"
+base64 = "0.22"
+hex = "0.4"
+webpki-roots = "1"
+getrandom = "0.3"
+
+[profile.release]
+lto = "thin"

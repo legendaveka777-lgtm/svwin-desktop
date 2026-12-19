@@ -1,0 +1,185 @@
+[package]
+name = "svwin-bench"
+description = "Criterion-харнесс и микробенчмарки SvWin."
+publish = false
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+# Primitives the VLESS Encryption handshake and record layer are built from;
+# the benchmark attributes a regression to one of them.
+aes-gcm = "0.11"
+# Same build of aws-lc as svwin-core: the record AEAD comparator.
+aws-lc-rs = { version = "1.19", default-features = false, features = ["aws-lc-sys"] }
+blake3 = "1.8"
+chacha20poly1305 = "0.11"
+libc = "0.2"
+ml-kem = { version = "0.3.8", features = ["getrandom"] }
+x25519-dalek = { version = "3.0.0", features = ["getrandom", "static_secrets"] }
+svwin-identity = { path = "../svwin-identity", version = "1.5.3" }
+# The benchmark harness pairs the production client with the reference server.
+svwin-core = { path = "../svwin-core", version = "1.5.3", features = [
+    "bench-server",
+] }
+tokio = { version = "1.54.1", features = ["io-util", "rt-multi-thread", "sync", "time"] }
+
+[[bench]]
+name = "vless_encryption"
+harness = false
+
+[[bench]]
+name = "identity"
+harness = false
+
+[[bench]]
+name = "vless"
+harness = false
+
+[[bench]]
+name = "vless_encoding"
+harness = false
+
+[[bench]]
+name = "proxy_codec"
+harness = false
+
+[[bench]]
+name = "relay"
+harness = false
+
+[[bench]]
+name = "relay_tournament"
+harness = false
+
+[[bench]]
+name = "mux"
+harness = false
+
+[[bench]]
+name = "mux_tournament"
+harness = false
+
+[[bench]]
+name = "mux_reader"
+harness = false
+
+[[bench]]
+name = "mux_fair"
+harness = false
+
+[[bench]]
+name = "mux_priority"
+harness = false
+
+[[bench]]
+name = "stack"
+harness = false
+
+[[bench]]
+name = "stack_batching"
+harness = false
+
+[[bench]]
+name = "stack_path"
+harness = false
+
+[[bench]]
+name = "transport_stack"
+harness = false
+
+[[bench]]
+name = "dns"
+harness = false
+
+[[bench]]
+name = "dns_variants"
+harness = false
+
+[[bench]]
+name = "subscription"
+harness = false
+
+[[bench]]
+name = "routing"
+harness = false
+
+[[bench]]
+name = "sniff"
+harness = false
+
+[[bench]]
+name = "sniff_variants"
+harness = false
+
+[[bench]]
+name = "hwid_headers"
+harness = false
+
+[[bench]]
+name = "jni_packet_path"
+harness = false
+
+[[bench]]
+name = "udp_batching"
+harness = false
+
+[[bench]]
+name = "socks_udp"
+harness = false
+
+[[bench]]
+name = "gso_variants"
+harness = false
+
+[[bench]]
+name = "pacing"
+harness = false
+
+[[bench]]
+name = "quic_cc"
+harness = false
+
+[dev-dependencies]
+base64 = "0.23.1"
+bytes = "1.12.2"
+# Used only by the mux_tournament bench (a dev target), not by the library.
+crossbeam-queue = "0.3"
+criterion = "0.7.0"
+hickory-proto = "0.26.4"
+io-uring = "0.7.17"
+serde_json = "1.0.157"
+sha2 = "0.11.3"
+# The path stand uses a real TCP peer (smoltcp) on the other end of an
+# emulated link, so the stack under test talks to a complete TCP endpoint.
+smoltcp = { version = "0.14", default-features = false, features = [
+    "std",
+    "medium-ip",
+    "proto-ipv4",
+    "socket-tcp",
+] }
+svwin-core = { path = "../svwin-core", version = "1.5.3", features = [
+    "bench-server",
+] }
+# The production short-connection path (SOCKS5 server) is part of the
+# tournament: the example drives the real server against a mock VLESS peer.
+# Default features only pull the global allocator into the desktop binaries;
+# benches install their own allocator, so the allocator crates are skipped.
+svwin-desktop = { path = "../svwin-desktop", version = "1.5.3", default-features = false }
+svwin-proto = { path = "../svwin-proto", version = "1.5.3" }
+svwin-subscription = { path = "../svwin-subscription", version = "1.5.3" }
+# The parity harness talks to the oracle's self-signed TLS inbounds; the
+# insecure verifier is a test-only escape hatch of the transport crate.
+svwin-transport = { path = "../svwin-transport", version = "1.5.3", features = [
+    "danger-insecure-tls",
+    "io-uring",
+] }
+tokio = { version = "1.54.1", features = [
+    "io-util",
+    "macros",
+    "net",
+    "rt-multi-thread",
+    "sync",
+    "time",
+] }
+uuid = "1.26.1"
